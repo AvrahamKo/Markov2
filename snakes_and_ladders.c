@@ -28,12 +28,12 @@ static void print_cell (const void *data)
   {
     if (cell_data->ladder_to > cell_data->snake_to)
     {
-      fprintf (stdout, " [%d]-ladder to %d", cell_data->number,
+      fprintf (stdout, " [%d]-ladder to %d ", cell_data->number,
                cell_data->ladder_to);
     }
     else
     {
-      fprintf (stdout, " [%d]-snake to %d", cell_data->number,
+      fprintf (stdout, " [%d]-snake to %d ", cell_data->number,
                cell_data->snake_to);
     }
   }

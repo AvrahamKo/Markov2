@@ -76,7 +76,8 @@ MarkovNode *get_next_random_node (MarkovNode *state_struct_ptr);
  * Receive markov_chain, generate and print random sentence out of it. The
  * sentence most have at least 2 words in it.
  * @param markov_chain
- * @param first_node markov_node to start with, if NULL- choose a random markov_node
+ * @param first_node markov_node to start with, if NULL- choose a random
+ * markov_node
  * @param  max_length maximum length of chain to generate
  */
 void generate_random_sequence (MarkovChain *markov_chain, MarkovNode *
@@ -101,7 +102,8 @@ bool add_node_to_counter_list (MarkovNode *first_node, MarkovNode
 *second_node, MarkovChain *markov_chain);
 
 /**
-* Check if data_ptr is in database. If so, return the markov_node wrapping it in
+* Check if data_ptr is in database. If so, return the markov_node
+ * wrapping it in
  * the markov_chain, otherwise return NULL.
  * @param markov_chain the chain to look in its database
  * @param data_ptr the state to look for

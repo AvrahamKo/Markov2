@@ -6,7 +6,8 @@
 #include <stdlib.h> // For exit(), malloc()
 #include <stdbool.h> // for bool
 
-#define ALLOCATION_ERROR_MASSAGE "Allocation failure: Failed to allocate new memory\n"
+#define ALLOCATION_ERROR_MASSAGE "Allocation failure: "\
+"Failed to allocate new memory\n"
 #define DOT 46
 #define CHAIN_ALLOC " NO MEMORY FOR CHAIN \n"
 #define LINK_LIST_ALLOC " NO MEMORY FOR LINK LIST \n"
@@ -19,12 +20,12 @@
 /*   insert typedefs here  */
 /***************************/
 
-typedef void (*print_data)(const void *);
-typedef int (*cmp_data)(const void *,const void *);
-typedef void (*free_data)(void *);
-typedef void* (*copy_data)(const void *);
-typedef void (*print_data)(const void *);
-typedef bool (*last_data)(const void *);
+typedef void (*print_data) (const void *);
+typedef int (*cmp_data) (const void *, const void *);
+typedef void (*free_data) (void *);
+typedef void *(*copy_data) (const void *);
+typedef void (*print_data) (const void *);
+typedef bool (*last_data) (const void *);
 
 /***************************/
 
@@ -34,19 +35,21 @@ typedef bool (*last_data)(const void *);
 /*        STRUCTS          */
 /***************************/
 
-typedef struct MarkovNode {
+typedef struct MarkovNode
+{
     struct NextNodeCounter *counter_list;
     void *deta;
     int size_counter_list;
 } MarkovNode;
 
-typedef struct NextNodeCounter {
+typedef struct NextNodeCounter
+{
     struct MarkovNode *markov_node;
     int frequency;
 } NextNodeCounter;
 
-
-typedef struct MarkovChain {
+typedef struct MarkovChain
+{
     LinkedList *database;
     print_data print_func;
     cmp_data comp_func;
@@ -60,14 +63,14 @@ typedef struct MarkovChain {
  * @param markov_chain
  * @return
  */
-MarkovNode* get_first_random_node(MarkovChain *markov_chain);
+MarkovNode *get_first_random_node (MarkovChain *markov_chain);
 
 /**
  * Choose randomly the next state, depend on it's occurrence frequency.
  * @param state_struct_ptr MarkovNode to choose from
  * @return MarkovNode of the chosen state
  */
-MarkovNode* get_next_random_node(MarkovNode *state_struct_ptr);
+MarkovNode *get_next_random_node (MarkovNode *state_struct_ptr);
 
 /**
  * Receive markov_chain, generate and print random sentence out of it. The
@@ -76,14 +79,14 @@ MarkovNode* get_next_random_node(MarkovNode *state_struct_ptr);
  * @param first_node markov_node to start with, if NULL- choose a random markov_node
  * @param  max_length maximum length of chain to generate
  */
-void generate_random_sequence(MarkovChain *markov_chain, MarkovNode *
+void generate_random_sequence (MarkovChain *markov_chain, MarkovNode *
 first_node, int max_length);
 
 /**
  * Free markov_chain and all of it's content from memory
  * @param markov_chain markov_chain to free
  */
-void free_markov_chain(MarkovChain **markov_chain);
+void free_markov_chain (MarkovChain **markov_chain);
 
 /**
  * Add the second markov_node to the counter list of the first markov_node.
@@ -94,7 +97,7 @@ void free_markov_chain(MarkovChain **markov_chain);
  * @return success/failure: true if the process was successful, false if in
  * case of allocation error.
  */
-bool add_node_to_counter_list(MarkovNode *first_node, MarkovNode
+bool add_node_to_counter_list (MarkovNode *first_node, MarkovNode
 *second_node, MarkovChain *markov_chain);
 
 /**
@@ -105,7 +108,7 @@ bool add_node_to_counter_list(MarkovNode *first_node, MarkovNode
  * @return Pointer to the Node wrapping given state, NULL if state not in
  * database.
  */
-Node* get_node_from_database(MarkovChain *markov_chain, void *data_ptr);
+Node *get_node_from_database (MarkovChain *markov_chain, void *data_ptr);
 
 /**
 * If data_ptr in markov_chain, return it's node. Otherwise, create new
@@ -114,6 +117,6 @@ Node* get_node_from_database(MarkovChain *markov_chain, void *data_ptr);
  * @param data_ptr the state to look for
  * @return node wrapping given data_ptr in given chain's database
  */
-Node* add_to_database(MarkovChain *markov_chain, void *data_ptr);
+Node *add_to_database (MarkovChain *markov_chain, void *data_ptr);
 
 #endif /* _MARKOV_CHAIN_H */

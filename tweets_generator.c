@@ -11,25 +11,25 @@
 #define MAX_TWEET 20
 #define DOT 46
 
-typedef char * string;
-static void print_string(const void *data)
+typedef char *string;
+static void print_string (const void *data)
 {
-  char *str_data = (char *)data;
+  char *str_data = (char *) data;
   fprintf (stdout, " %s", str_data);
 }
 
-static int compar_string(const void *str1,const void *str2)
+static int compar_string (const void *str1, const void *str2)
 {
-  const char *p1_str = (const char*) str1;
-  const char *p2_str = (const char*) str2;
-  return (strcmp (p1_str,p2_str));
+  const char *p1_str = (const char *) str1;
+  const char *p2_str = (const char *) str2;
+  return (strcmp (p1_str, p2_str));
 }
 
-static bool last_string(const void * str)
+static bool last_string (const void *str)
 {
-  const char *p_str = (const char*) str;
+  const char *p_str = (const char *) str;
   size_t len = strlen (p_str);
-  if (p_str[len-1] == DOT)
+  if (p_str[len - 1] == DOT)
   {
     return 1;
   }
@@ -43,16 +43,16 @@ static void *cpy_string (const void *src)
 {
   const char *p_src = (const char *) src;
   size_t len = strlen (p_src);
-  char *dst = malloc (len+1);
-  strcpy (dst,p_src);
-  void *p_dst = (void *)dst;
+  char *dst = malloc (len + 1);
+  strcpy (dst, p_src);
+  void *p_dst = (void *) dst;
   return p_dst;
 }
 
-static void free_string(void * src)
+static void free_string (void *src)
 {
   char *p_src = (char *) src;
-  free(p_src);
+  free (p_src);
 }
 
 static void start_tweet (MarkovChain *markov_chain, unsigned int num_of_tweets)
@@ -98,7 +98,7 @@ static int fill_helper (char *buffer, int words_to_read, MarkovChain
       return 1;
     }
     *p += 1;
-    if (!add_node_to_counter_list (n->data, n2->data,markov_chain))
+    if (!add_node_to_counter_list (n->data, n2->data, markov_chain))
     {
       return 1;
     }
@@ -108,12 +108,13 @@ static int fill_helper (char *buffer, int words_to_read, MarkovChain
   return 0;
 }
 
-static int fill_database (FILE *fp, int words_to_read, MarkovChain *markov_chain)
+static int
+fill_database (FILE *fp, int words_to_read, MarkovChain *markov_chain)
 {
   int counter_of_words = 0;
   int *p = &counter_of_words;
-  char buffer[MAX_LINE_LENGTH];
-  if (buffer[0]=='\n')
+  char buffer[MAX_LINE_LENGTH] = {0};
+  if (buffer[0] == '\n')
   {
     return 0;
   }
@@ -167,8 +168,8 @@ int main (int argc, char *argv[])
   }
   markov_chain->database = l_l;
   markov_chain->print_func = print_string;
-  markov_chain-> comp_func = compar_string;
-  markov_chain-> free_data = free_string;
+  markov_chain->comp_func = compar_string;
+  markov_chain->free_data = free_string;
   markov_chain->copy_func = cpy_string;
   markov_chain->is_last = last_string;
 

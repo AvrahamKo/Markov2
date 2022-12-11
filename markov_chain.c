@@ -53,25 +53,18 @@ first_node, int max_length)
     first_node = get_first_random_node (markov_chain);
   }
   void *cur_word = first_node->deta;
-  //char *cur_word = first_node->deta;
   int num_of_words = 1;
   markov_chain->print_func(cur_word);
-  //fprintf (stdout, " %s", cur_word);
   while (num_of_words <= max_length)
   {
     first_node = get_next_random_node (first_node);
     cur_word = first_node->deta;
     markov_chain->print_func(cur_word);
-    //fprintf (stdout, " %s", cur_word);
     num_of_words++;
     if (markov_chain->is_last(first_node->deta))
     {
       break;
     }
-    //if (cur_word[strlen (cur_word) - 1] == DOT)
-    //{
-    //  break;
-    //}
   }
   fprintf (stdout, "\n");
 }
@@ -113,6 +106,7 @@ void free_markov_chain (MarkovChain **ptr_chain)
   if (*ptr_chain)
   {
     free (*ptr_chain);
+    (*ptr_chain) = NULL;
   }
 }
 

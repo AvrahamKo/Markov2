@@ -91,7 +91,8 @@ static void start_game (MarkovChain *markov_chain, unsigned int num_of_routs)
   while (counter_of_routs <= num_of_routs)
   {
     fprintf (stdout, "Random Walk %d:", counter_of_routs);
-    generate_random_sequence (markov_chain, first_node, MAX_GENERATION_LENGTH);
+    generate_random_sequence (markov_chain, first_node,
+                              MAX_GENERATION_LENGTH-1);
     counter_of_routs++;
   }
 }

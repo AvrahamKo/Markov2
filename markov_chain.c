@@ -66,7 +66,6 @@ first_node, int max_length)
       break;
     }
   }
-  fprintf (stdout, "\n");
 }
 
 void free_markov_chain (MarkovChain **ptr_chain)

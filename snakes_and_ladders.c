@@ -53,7 +53,7 @@ static int compar_cell (const void *cell1, const void *cell2)
 {
   const Cell *p1_str = (const Cell *) cell1;
   const Cell *p2_str = (const Cell *) cell2;
-  return p1_str->number != p2_str->number;
+  return p1_str->number - p2_str->number;
 }
 
 static bool last_cell (const void *str)
@@ -73,6 +73,10 @@ static void *cpy_cell (const void *src)
 {
   const Cell *p_src = (const Cell *) src;
   Cell *dst = malloc (sizeof (Cell));
+  if (!dst)
+  {
+    return NULL;
+  }
   dst->number = p_src->number;
   dst->ladder_to = p_src->ladder_to;
   dst->snake_to = p_src->snake_to;
@@ -95,6 +99,7 @@ static void start_game (MarkovChain *markov_chain, unsigned int num_of_routs)
     fprintf (stdout, "Random Walk %d:", counter_of_routs);
     generate_random_sequence (markov_chain, first_node,
                               MAX_GENERATION_LENGTH-1);
+    fprintf (stdout, "\n");
     counter_of_routs++;
   }
 }

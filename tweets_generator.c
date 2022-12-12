@@ -11,13 +11,16 @@
 #define MAX_TWEET 20
 #define DOT 46
 
+
 typedef char *string;
+/**"Printing the string inside the data of the markov_node"*/
 static void print_string (const void *data)
 {
   char *str_data = (char *) data;
   fprintf (stdout, " %s", str_data);
 }
 
+/**"Comparing the 2 string inside the data of the markov_nodes"*/
 static int compar_string (const void *str1, const void *str2)
 {
   const char *p1_str = (const char *) str1;
@@ -25,6 +28,7 @@ static int compar_string (const void *str1, const void *str2)
   return (strcmp (p1_str, p2_str));
 }
 
+/**"Chack if the string inside the data of the markov_node end with dot"*/
 static bool last_string (const void *str)
 {
   const char *p_str = (const char *) str;
@@ -39,6 +43,7 @@ static bool last_string (const void *str)
   }
 }
 
+/**"allocating and coping the string"*/
 static void *cpy_string (const void *src)
 {
   const char *p_src = (const char *) src;
@@ -49,12 +54,14 @@ static void *cpy_string (const void *src)
   return p_dst;
 }
 
+/**"free the string"*/
 static void free_string (void *src)
 {
   char *p_src = (char *) src;
   free (p_src);
 }
 
+/**"randomis tweet generator"*/
 static void start_tweet (MarkovChain *markov_chain, unsigned int num_of_tweets)
 {
   unsigned int counter_of_tweets = 1;
@@ -68,6 +75,7 @@ static void start_tweet (MarkovChain *markov_chain, unsigned int num_of_tweets)
   }
 }
 
+/**"dealing with one line in the txt"*/
 static int fill_helper (char *buffer, int words_to_read, MarkovChain
 *markov_chain, int *p)
 {
@@ -109,6 +117,7 @@ static int fill_helper (char *buffer, int words_to_read, MarkovChain
   return 0;
 }
 
+/**"dealing with the txt and sent to database"*/
 static int
 fill_database (FILE *fp, int words_to_read, MarkovChain *markov_chain)
 {

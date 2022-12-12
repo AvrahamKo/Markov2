@@ -23,6 +23,7 @@ typedef struct Cell
     //both ladder_to and snake_to should be -1 if the Cell doesn't have them
 } Cell;
 
+/**"Printing the number inside the data of the markov_node"*/
 static void print_cell (const void *data)
 {
   Cell *cell_data = (Cell *) data;
@@ -49,6 +50,7 @@ static void print_cell (const void *data)
   }
 }
 
+/**"Comparing the 2 string inside the data of the markov_nodes"*/
 static int compar_cell (const void *cell1, const void *cell2)
 {
   const Cell *p1_str = (const Cell *) cell1;
@@ -56,6 +58,7 @@ static int compar_cell (const void *cell1, const void *cell2)
   return p1_str->number - p2_str->number;
 }
 
+/**"Chack if the number inside the data of the markov_node end with dot"*/
 static bool last_cell (const void *str)
 {
   const Cell *p_str = (const Cell *) str;
@@ -69,6 +72,7 @@ static bool last_cell (const void *str)
   }
 }
 
+/**"allocating and coping the cell"*/
 static void *cpy_cell (const void *src)
 {
   const Cell *p_src = (const Cell *) src;
@@ -84,12 +88,16 @@ static void *cpy_cell (const void *src)
   return p_dst;
 }
 
+/**"free the cell"*/
 static void free_cell (void *src)
 {
   Cell *p_src = (Cell *) src;
   free (p_src);
 }
 
+/**
+ * startig to generais routs to the player
+ */
 static void start_game (MarkovChain *markov_chain, unsigned int num_of_routs)
 {
   unsigned int counter_of_routs = 1;
@@ -140,6 +148,9 @@ static int handle_error (char *error_msg, MarkovChain **database)
   return EXIT_FAILURE;
 }
 
+/**
+creating the first board
+ */
 static int create_board (Cell *cells[BOARD_SIZE])
 {
   for (int i = 0; i < BOARD_SIZE; i++)

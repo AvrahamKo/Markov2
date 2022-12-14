@@ -55,7 +55,7 @@ first_node, int max_length)
   void *cur_word = first_node->deta;
   int num_of_words = 1;
   markov_chain->print_func(cur_word);
-  while (num_of_words <= max_length)
+  while (num_of_words < max_length)
   {
     first_node = get_next_random_node (first_node);
     cur_word = first_node->deta;

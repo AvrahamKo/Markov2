@@ -73,7 +73,7 @@ static void start_tweet (MarkovChain *markov_chain, unsigned int num_of_tweets)
   while (counter_of_tweets <= num_of_tweets)
   {
     fprintf (stdout, "Tweet %d: ", counter_of_tweets);
-    generate_random_sequence (markov_chain, first_node, MAX_TWEET-1);
+    generate_random_sequence (markov_chain, first_node, MAX_TWEET);
     fprintf (stdout, "\n");
     counter_of_tweets++;
   }

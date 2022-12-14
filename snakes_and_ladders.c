@@ -31,22 +31,22 @@ static void print_cell (const void *data)
   {
     if (cell_data->ladder_to > cell_data->snake_to)
     {
-      fprintf (stdout, " [%d]-ladder to %d ", cell_data->number,
+      fprintf (stdout, "[%d]-ladder to %d", cell_data->number,
                cell_data->ladder_to);
     }
     else
     {
-      fprintf (stdout, " [%d]-snake to %d ", cell_data->number,
+      fprintf (stdout, "[%d]-snake to %d", cell_data->number,
                cell_data->snake_to);
     }
   }
   else
   {
-    fprintf (stdout, " [%d] ", cell_data->number);
+    fprintf (stdout, "[%d]", cell_data->number);
   }
   if (cell_data->number != BOARD_SIZE)
   {
-    fprintf (stdout,"->");
+    fprintf (stdout," -> ");
   }
 }
 
@@ -104,7 +104,7 @@ static void start_game (MarkovChain *markov_chain, unsigned int num_of_routs)
   MarkovNode *first_node = markov_chain->database->first->data;
   while (counter_of_routs <= num_of_routs)
   {
-    fprintf (stdout, "Random Walk %d:", counter_of_routs);
+    fprintf (stdout, "Random Walk %d: ", counter_of_routs);
     generate_random_sequence (markov_chain, first_node,
                               MAX_GENERATION_LENGTH);
     fprintf (stdout, "\n");

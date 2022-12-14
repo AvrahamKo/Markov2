@@ -17,7 +17,11 @@ typedef char *string;
 static void print_string (const void *data)
 {
   char *str_data = (char *) data;
-  fprintf (stdout, " %s", str_data);
+  fprintf (stdout, "%s", str_data);
+  if (str_data[strlen (str_data)-1]!=DOT)
+  {
+    fprintf (stdout, " ");
+  }
 }
 
 /**"Comparing the 2 string inside the data of the markov_nodes"*/
@@ -68,7 +72,7 @@ static void start_tweet (MarkovChain *markov_chain, unsigned int num_of_tweets)
   MarkovNode *first_node = NULL;
   while (counter_of_tweets <= num_of_tweets)
   {
-    fprintf (stdout, "Tweet %d:", counter_of_tweets);
+    fprintf (stdout, "Tweet %d: ", counter_of_tweets);
     generate_random_sequence (markov_chain, first_node, MAX_TWEET-1);
     fprintf (stdout, "\n");
     counter_of_tweets++;

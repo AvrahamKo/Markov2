@@ -1,200 +1,184 @@
-#include <stdlib.h>
-#include <stdio.h>
-#include "string.h"
+#include <ctype.h>
+#include <stdint.h>
+#include <string.h>
+#include "cli_args.h"
 #include "markov_chain.h"
-#define ERROR "ERROR: "
-#define FILE_OPEN_FAILED "Failed to open file.\n"
-#define ARG_ERR "Usage: seed,num_of_tweets, path, words_to_read.\n"
-#define NUM_ARG1 4
-#define NUM_ARG2 5
-#define MAX_LINE_LENGTH 1001
+
+#define USAGE "Usage: tweets_generator SEED COUNT CORPUS [WORD_LIMIT]\n"
 #define MAX_TWEET 20
-#define DOT 46
 
+static bool last_string (const void *data)
+{
+  const char *word = data;
+  size_t length = strlen (word);
+  return length > 0 && word[length - 1] == '.';
+}
 
-typedef char *string;
-/**"Printing the string inside the data of the markov_node"*/
 static void print_string (const void *data)
 {
-  char *str_data = (char *) data;
-  fprintf (stdout, "%s", str_data);
-  if (str_data[strlen (str_data)-1]!=DOT)
+  fputs (data, stdout);
+  if (!last_string (data))
   {
-    fprintf (stdout, " ");
+    putchar (' ');
   }
 }
 
-/**"Comparing the 2 string inside the data of the markov_nodes"*/
-static int compar_string (const void *str1, const void *str2)
+static int compare_strings (const void *first, const void *second)
 {
-  const char *p1_str = (const char *) str1;
-  const char *p2_str = (const char *) str2;
-  return (strcmp (p1_str, p2_str));
+  return strcmp (first, second);
 }
 
-/**"Chack if the string inside the data of the markov_node end with dot"*/
-static bool last_string (const void *str)
+static void *copy_string (const void *data)
 {
-  const char *p_str = (const char *) str;
-  size_t len = strlen (p_str);
-  if (p_str[len - 1] == DOT)
+  size_t size = strlen (data) + 1;
+  char *copy = malloc (size);
+  if (copy)
   {
-    return 1;
+    memcpy (copy, data, size);
   }
-  else
-  {
-    return 0;
-  }
+  return copy;
 }
 
-/**"allocating and coping the string"*/
-static void *cpy_string (const void *src)
+static bool fill_database (FILE *file, unsigned int remaining, MarkovChain *chain)
 {
-  const char *p_src = (const char *) src;
-  size_t len = strlen (p_src);
-  char *dst = malloc (len + 1);
-  strcpy (dst, p_src);
-  void *p_dst = (void *) dst;
-  return p_dst;
-}
-
-/**"free the string"*/
-static void free_string (void *src)
-{
-  char *p_src = (char *) src;
-  free (p_src);
-}
-
-/**"randomis tweet generator"*/
-static void start_tweet (MarkovChain *markov_chain, unsigned int num_of_tweets)
-{
-  unsigned int counter_of_tweets = 1;
-  MarkovNode *first_node = NULL;
-  while (counter_of_tweets <= num_of_tweets)
-  {
-    fprintf (stdout, "Tweet %d: ", counter_of_tweets);
-    generate_random_sequence (markov_chain, first_node, MAX_TWEET);
-    fprintf (stdout, "\n");
-    counter_of_tweets++;
-  }
-}
-
-/**"dealing with one line in the txt"*/
-static int fill_helper (char *buffer, int words_to_read, MarkovChain
-*markov_chain, int *p)
-{
-  char *word;
-  char *next_word;
-  Node *n;
-  Node *n2;
-  word = strtok (buffer, " \n");
+  const bool limited = remaining != 0;
+  size_t capacity = 64;
+  size_t length = 0;
+  char *word = malloc (capacity);
   if (!word)
   {
-    return 0;
+    fputs (ALLOCATION_ERROR_MESSAGE, stderr);
+    return false;
   }
-  n = add_to_database (markov_chain, word);
-  if (!n)
-  {
-    return 1;
-  }
-  *p += 1;
-  while ((word != NULL) && ((*p < words_to_read) || (!words_to_read)))
-  {
-    next_word = strtok (NULL, " \n");
-    if (!next_word)
-    {
-      return 0;
-    }
-    n2 = add_to_database (markov_chain, next_word);
-    if (!n2)
-    {
-      return 1;
-    }
-    *p += 1;
-    if (!add_node_to_counter_list (n->data, n2->data, markov_chain))
-    {
-      return 1;
-    }
-    word = next_word;
-    n = n2;
-  }
-  return 0;
-}
 
-/**"dealing with the txt and sent to database"*/
-static int
-fill_database (FILE *fp, int words_to_read, MarkovChain *markov_chain)
-{
-  int counter_of_words = 0;
-  int *p = &counter_of_words;
-  char buffer[MAX_LINE_LENGTH] = {0};
-  if (buffer[0] == '\n')
+  bool success = true;
+  Node *previous = NULL;
+  int ch;
+  do
   {
-    return 0;
-  }
-  while ((fgets (buffer, MAX_LINE_LENGTH, fp)) &&
-         ((counter_of_words <
-           words_to_read) || (words_to_read == 0)))
-  {
-    if (fill_helper (buffer, words_to_read, markov_chain, p))
+    ch = fgetc (file);
+    if (ch == '\0')
     {
-      return 1;
+      fputs ("Error: the corpus must be a plain-text file.\n", stderr);
+      success = false;
+      break;
+    }
+    if (ch != EOF && !isspace (ch))
+    {
+      if (length == capacity - 1)
+      {
+        char *larger = capacity <= SIZE_MAX / 2
+                       ? realloc (word, capacity * 2) : NULL;
+        if (!larger)
+        {
+          fputs (ALLOCATION_ERROR_MESSAGE, stderr);
+          success = false;
+          break;
+        }
+        word = larger;
+        capacity *= 2;
+      }
+      word[length++] = (char) ch;
+      continue;
+    }
+    if (length > 0)
+    {
+      word[length] = '\0';
+      Node *current = add_to_database (chain, word);
+      if (!current || (previous && !add_node_to_counter_list (
+                          previous->data, current->data, chain)))
+      {
+        success = false;
+        break;
+      }
+      previous = current;
+      length = 0;
+      if (limited && --remaining == 0)
+      {
+        break;
+      }
+    }
+    if (ch == '\n')
+    {
+      previous = NULL;
     }
   }
-  return 0;
+  while (ch != EOF);
+
+  if (ferror (file))
+  {
+    fputs ("Error: failed to read the corpus.\n", stderr);
+    success = false;
+  }
+  free (word);
+  return success;
 }
 
 int main (int argc, char *argv[])
 {
-  if (argc != NUM_ARG1 && argc != NUM_ARG2)
+  unsigned int seed;
+  unsigned int count;
+  unsigned int word_limit = 0;
+  if ((argc != 4 && argc != 5) || !parse_unsigned (argv[1], &seed)
+      || !parse_unsigned (argv[2], &count)
+      || (argc == 5 && !parse_unsigned (argv[4], &word_limit)))
   {
-    fprintf (stdout, ARG_ERR);
+    fputs (USAGE, stderr);
     return EXIT_FAILURE;
   }
-  unsigned int seed = strtol (argv[1], NULL, 10);
-  srand (seed);
-  unsigned int num_of_tweets = strtol (argv[2], NULL, 10);
-  int words_to_read = 0;
-  if (argc == NUM_ARG2)
-  {
-    words_to_read = strtol (argv[4], NULL, 10);
-  }
-  FILE *f = fopen (argv[3], "r");
-  if (!f)
-  {
-    fprintf (stdout, ERROR FILE_OPEN_FAILED);
-    return EXIT_FAILURE;
-  }
-  MarkovChain (*markov_chain) = malloc (sizeof (MarkovChain));
-  if (!markov_chain)
-  {
-    fclose (f);
-    fprintf (stdout, ALLOCATION_ERROR_MASSAGE CHAIN_ALLOC);
-    return EXIT_FAILURE;
-  }
-  LinkedList (*l_l) = calloc (1, sizeof (LinkedList));
-  if (!l_l)
-  {
-    fclose (f);
-    free (markov_chain);
-    fprintf (stdout, ALLOCATION_ERROR_MASSAGE LINK_LIST_ALLOC);
-    return EXIT_FAILURE;
-  }
-  markov_chain->database = l_l;
-  markov_chain->print_func = print_string;
-  markov_chain->comp_func = compar_string;
-  markov_chain->free_data = free_string;
-  markov_chain->copy_func = cpy_string;
-  markov_chain->is_last = last_string;
 
-  int data = fill_database (f, words_to_read, markov_chain);
-  fclose (f);
-  if (data)
+  FILE *file = fopen (argv[3], "r");
+  if (!file)
   {
-    free_markov_chain (&markov_chain);
+    perror (argv[3]);
     return EXIT_FAILURE;
   }
-  start_tweet (markov_chain, num_of_tweets);
-  free_markov_chain (&markov_chain);
+
+  MarkovChain *chain = malloc (sizeof (*chain));
+  LinkedList *list = calloc (1, sizeof (*list));
+  if (!chain || !list)
+  {
+    fclose (file);
+    free (chain);
+    free (list);
+    fputs (ALLOCATION_ERROR_MESSAGE, stderr);
+    return EXIT_FAILURE;
+  }
+  *chain = (MarkovChain) {
+    .database = list,
+    .print_func = print_string,
+    .comp_func = compare_strings,
+    .free_data = free,
+    .copy_func = copy_string,
+    .is_last = last_string,
+  };
+
+  bool loaded = fill_database (file, word_limit, chain);
+  fclose (file);
+  if (!loaded)
+  {
+    free_markov_chain (&chain);
+    return EXIT_FAILURE;
+  }
+
+  srand (seed);
+  if (count > 0)
+  {
+    MarkovNode *start = get_first_random_node (chain);
+    if (!start)
+    {
+      fputs ("Error: the corpus contains no usable word transitions.\n", stderr);
+      free_markov_chain (&chain);
+      return EXIT_FAILURE;
+    }
+    for (unsigned int i = 0; i < count; i++)
+    {
+      printf ("Tweet %u: ", i + 1);
+      generate_random_sequence (chain, start, MAX_TWEET);
+      putchar ('\n');
+      start = NULL;
+    }
+  }
+  free_markov_chain (&chain);
   return EXIT_SUCCESS;
 }

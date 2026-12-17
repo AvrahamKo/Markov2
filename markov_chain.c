@@ -1,215 +1,237 @@
+#include <stdint.h>
 #include "markov_chain.h"
-//#include "string.h"
 
-int get_random_number (int max_number)
+/* Discard the incomplete interval so each remainder is equally likely. */
+static size_t random_below (size_t limit)
 {
-  return rand () % max_number;
-}
+  const size_t range = (size_t) RAND_MAX + 1;
+  size_t draw;
+  if (limit <= range)
+  {
+    const size_t cutoff = range - range % limit;
+    do
+    {
+      draw = (size_t) rand ();
+    }
+    while (draw >= cutoff);
+    return draw % limit;
+  }
 
-MarkovNode* get_first_random_node(MarkovChain *markov_chain)
-{
-  int i;
-  //size_t len;
-  Node *node;
+  /* One rand() call cannot cover larger ranges on every platform. */
   do
   {
-    node = markov_chain->database->first;
-    i = get_random_number (markov_chain->database->size);
-    for (int j = 0; j < i; j++)
+    draw = 0;
+    for (size_t bits = limit - 1; bits; bits >>= 1)
     {
-      node = node->next;
+      draw = (draw << 1) | random_below (2);
     }
   }
-  while (markov_chain->is_last(node->data->deta));
-  //while (word[len - 1] == DOT);
-  return node->data;
+  while (draw >= limit);
+  return draw;
 }
 
-MarkovNode* get_next_random_node(MarkovNode *state_struct_ptr)
+static bool can_start (const MarkovChain *chain, const MarkovNode *node)
 {
-  int freq = 0;
-  int freq2 = 0;
-  for (int k = 0; k < state_struct_ptr->size_counter_list; k++)
+  return node->size_counter_list > 0 && !chain->is_last (node->deta);
+}
+
+MarkovNode *get_first_random_node (MarkovChain *chain)
+{
+  Node *candidate = chain->database->first;
+  while (candidate && !can_start (chain, candidate->data))
   {
-    freq += (state_struct_ptr->counter_list[k]).frequency;
+    candidate = candidate->next;
   }
-  int i = get_random_number (freq);
-  for (int k = 0; k < state_struct_ptr->size_counter_list; k++)
+  if (!candidate)
   {
-    freq2 += state_struct_ptr->counter_list[k].frequency;
-    if (freq2 > i)
+    return NULL;
+  }
+
+  do
+  {
+    candidate = chain->database->first;
+    for (size_t index = random_below (chain->database->size); index; index--)
     {
-      return state_struct_ptr->counter_list[k].markov_node;
+      candidate = candidate->next;
     }
+  }
+  while (!can_start (chain, candidate->data));
+
+  return candidate->data;
+}
+
+MarkovNode *get_next_random_node (MarkovNode *node)
+{
+  if (!node || node->size_counter_list == 0)
+  {
+    return NULL;
+  }
+
+  size_t total = 0;
+  for (size_t i = 0; i < node->size_counter_list; i++)
+  {
+    size_t frequency = node->counter_list[i].frequency;
+    if (frequency > SIZE_MAX - total)
+    {
+      return NULL;
+    }
+    total += frequency;
+  }
+  if (total == 0)
+  {
+    return NULL;
+  }
+
+  size_t draw = random_below (total);
+  for (size_t i = 0; i < node->size_counter_list; i++)
+  {
+    NextNodeCounter *transition = &node->counter_list[i];
+    if (draw < transition->frequency)
+    {
+      return transition->markov_node;
+    }
+    draw -= transition->frequency;
   }
   return NULL;
 }
 
-void generate_random_sequence(MarkovChain *markov_chain, MarkovNode *
-first_node, int max_length)
+void generate_random_sequence (MarkovChain *chain, MarkovNode *node,
+                               int max_length)
 {
-  if (!first_node)
+  if (max_length <= 0)
   {
-    first_node = get_first_random_node (markov_chain);
+    return;
   }
-  void *cur_word = first_node->deta;
-  int num_of_words = 1;
-  markov_chain->print_func(cur_word);
-  while (num_of_words < max_length)
+  if (!node)
   {
-    first_node = get_next_random_node (first_node);
-    cur_word = first_node->deta;
-    markov_chain->print_func(cur_word);
-    num_of_words++;
-    if (markov_chain->is_last(first_node->deta))
+    node = get_first_random_node (chain);
+  }
+
+  for (int length = 1; node; length++)
+  {
+    chain->print_func (node->deta);
+    if (length == max_length || chain->is_last (node->deta))
     {
       break;
     }
+    node = get_next_random_node (node);
   }
 }
 
 void free_markov_chain (MarkovChain **ptr_chain)
 {
-  Node *cur = (*ptr_chain)->database->first;
-  while ((*ptr_chain)->database->size)
+  if (!ptr_chain || !*ptr_chain)
   {
-    if (cur->data->deta)
-    {
-      (*ptr_chain)->free_data(cur->data->deta);
-    }
-    if (cur->data->counter_list)
-    {
-      free (cur->data->counter_list);
-    }
-    if (cur->data)
-    {
-      free (cur->data);
-    }
-    if (cur->next)
-    {
-      (*ptr_chain)->database->first = (*ptr_chain)->database->first->next;
-      free (cur);
-      cur = (*ptr_chain)->database->first;
-      (*ptr_chain)->database->size--;
-    }
-    else
-    {
-      free (cur);
-      (*ptr_chain)->database->size--;
-    }
+    return;
   }
-  if ((*ptr_chain)->database)
+
+  MarkovChain *chain = *ptr_chain;
+  if (chain->database)
   {
-    free ((*ptr_chain)->database);
+    Node *node = chain->database->first;
+    while (node)
+    {
+      Node *next = node->next;
+      chain->free_data (node->data->deta);
+      free (node->data->counter_list);
+      free (node->data);
+      free (node);
+      node = next;
+    }
+    free (chain->database);
   }
-  if (*ptr_chain)
-  {
-    free (*ptr_chain);
-    (*ptr_chain) = NULL;
-  }
+  free (chain);
+  *ptr_chain = NULL;
 }
 
-bool add_node_to_counter_list(MarkovNode *first_node, MarkovNode
-*second_node, MarkovChain *markov_chain)
+bool add_node_to_counter_list (MarkovNode *first, MarkovNode *second,
+                               MarkovChain *chain)
 {
-  if (markov_chain->is_last(first_node->deta))
+  if (chain->is_last (first->deta))
   {
-    return 1;
+    return true;
   }
-  int j = sizeof (NextNodeCounter);
-  if (!first_node->counter_list)//if counter list is empty
+
+  for (size_t i = 0; i < first->size_counter_list; i++)
   {
-    first_node->counter_list = malloc (j);
-    if (!first_node->counter_list)
+    NextNodeCounter *transition = &first->counter_list[i];
+    if (transition->markov_node == second)
     {
-      fprintf (stdout, ALLOCATION_ERROR_MASSAGE COUNTER_ALLOC);
-      return 0;
-    }
-    first_node->counter_list[0].frequency = 1;
-    first_node->counter_list[0].markov_node = second_node;
-    first_node->size_counter_list++;
-    return 1;
-  }
-  else//if counter list is NOT empty
-  {
-    for (int i = 0; i < first_node->size_counter_list; i++)
-    {
-      if (first_node->counter_list[i].markov_node == second_node)
+      if (transition->frequency == SIZE_MAX)
       {
-        first_node->counter_list[i].frequency++;
-        return 1;
+        return false;
       }
-    }
-    if (!(first_node->counter_list = realloc
-        (first_node->counter_list,
-         (1 + first_node->size_counter_list) * j)))
-    {
-      fprintf (stdout, ALLOCATION_ERROR_MASSAGE COUNTER_ALLOC);
-      return 0;
-    }
-    else
-    {
-      first_node->counter_list
-      [(first_node->size_counter_list)].frequency = 1;
-      first_node->counter_list
-      [(first_node->size_counter_list)].markov_node = second_node;
-      first_node->size_counter_list++;
-      return 1;
+      transition->frequency++;
+      return true;
     }
   }
+
+  size_t count = first->size_counter_list + 1;
+  if (count > SIZE_MAX / sizeof (*first->counter_list))
+  {
+    return false;
+  }
+  NextNodeCounter *transitions =
+      realloc (first->counter_list, count * sizeof (*transitions));
+  if (!transitions)
+  {
+    fputs (ALLOCATION_ERROR_MESSAGE, stderr);
+    return false;
+  }
+  transitions[count - 1] = (NextNodeCounter) {second, 1};
+  first->counter_list = transitions;
+  first->size_counter_list = count;
+  return true;
 }
 
-Node* get_node_from_database(MarkovChain *markov_chain, void *data_ptr)
+Node *get_node_from_database (MarkovChain *chain, void *data)
 {
-  if (!data_ptr)
+  if (!data)
   {
     return NULL;
   }
-  if (!markov_chain->database->size)
+  for (Node *node = chain->database->first; node; node = node->next)
   {
-    return NULL;
-  }
-  Node *cur_nude = markov_chain->database->first;
-  while (cur_nude)
-  {
-    if (!(markov_chain->comp_func(data_ptr, cur_nude->data->deta)))
+    if (chain->comp_func (data, node->data->deta) == 0)
     {
-      return cur_nude;
+      return node;
     }
-    cur_nude = cur_nude->next;
   }
   return NULL;
 }
 
-Node* add_to_database(MarkovChain *markov_chain, void *data_ptr)
+Node *add_to_database (MarkovChain *chain, void *data)
 {
-  Node *node = get_node_from_database (markov_chain, data_ptr);
-  if (node)
+  if (!data)
   {
-    return node;
-  }
-  MarkovNode *new_markov_node = malloc (sizeof (MarkovNode));
-  if (!new_markov_node)
-  {
-    fprintf (stdout, ALLOCATION_ERROR_MASSAGE MARKOV_NODE_ALLOC);
     return NULL;
   }
-  new_markov_node->deta = markov_chain->copy_func(data_ptr);
-  if (!new_markov_node->deta)
-  {
-    fprintf (stdout, ALLOCATION_ERROR_MASSAGE NAME_ALLOC);
-    free (new_markov_node);
-    return NULL;
-  }
-  new_markov_node->counter_list = NULL;
-  new_markov_node->size_counter_list = 0;
-  if (add (markov_chain->database, new_markov_node))
-  {
-    fprintf (stdout, ALLOCATION_ERROR_MASSAGE NODE_ALLOC);
-    markov_chain->free_data(new_markov_node->deta);
-    free (new_markov_node);
-    return NULL;
-  }
-  return markov_chain->database->last;
-}
 
+  Node *existing = get_node_from_database (chain, data);
+  if (existing)
+  {
+    return existing;
+  }
+
+  MarkovNode *node = calloc (1, sizeof (*node));
+  if (!node)
+  {
+    fputs (ALLOCATION_ERROR_MESSAGE, stderr);
+    return NULL;
+  }
+  node->deta = chain->copy_func (data);
+  if (!node->deta)
+  {
+    fputs (ALLOCATION_ERROR_MESSAGE, stderr);
+    free (node);
+    return NULL;
+  }
+  if (add (chain->database, node))
+  {
+    fputs (ALLOCATION_ERROR_MESSAGE, stderr);
+    chain->free_data (node->deta);
+    free (node);
+    return NULL;
+  }
+  return chain->database->last;
+}
